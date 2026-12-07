@@ -3,7 +3,7 @@ import java.io.*;import java.net.*;import java.nio.charset.*;import java.util.*;
 /** Bounded, anonymous ZIP range reads. Metadata identifies a package; it is not an APK signature audit. */
 final class RemoteApk {
  interface Source {long size();byte[] read(long offset,int length)throws Exception;}
- static final class Identity {final String pkg,version;final long code;final int minSdk;Identity(String p,String v,long c,int s){pkg=p;version=v;code=c;minSdk=s;}}
+ static final class Identity {final String pkg,version;final long code;final int minSdk;final List<String> permissions;Identity(String p,String v,long c,int s){this(p,v,c,s,Collections.emptyList());}Identity(String p,String v,long c,int s,List<String> perms){pkg=p;version=v;code=c;minSdk=s;permissions=perms;}}
  static int u16(byte[] b,int p)throws IOException{bounds(b,p,2);return (b[p]&255)|((b[p+1]&255)<<8);}
  static long u32(byte[] b,int p)throws IOException{bounds(b,p,4);return ((long)(b[p]&255))|((long)(b[p+1]&255)<<8)|((long)(b[p+2]&255)<<16)|((long)(b[p+3]&255)<<24);}
  static int num(byte[] b,int p)throws IOException{long n=u32(b,p);if(n>Integer.MAX_VALUE)throw new IOException("Tamaño de metadatos no válido.");return (int)n;}
@@ -24,7 +24,7 @@ final class RemoteApk {
  static String[] pool(byte[] data,int start,int header,int size)throws Exception{if(header<28)throw new IOException("Tabla de texto APK no válida.");int count=num(data,start+8),flags=num(data,start+16),strings=num(data,start+20);if(count>50000||strings<header||strings>size)throw new IOException("Tabla de texto APK demasiado grande.");bounds(data,start+header,count*4);String[] out=new String[count];for(int i=0;i<count;i++){int offset=num(data,start+header+i*4);if(offset>=size-strings)throw new IOException("Índice de texto APK no válido.");int p=start+strings+offset,n;if((flags&256)!=0){int[] first=length8(data,p),second=length8(data,first[1]);n=second[0];p=second[1];if(p+n>=start+size)throw new IOException("Texto APK incompleto.");bounds(data,p,n);out[i]=new String(data,p,n,StandardCharsets.UTF_8);}else{n=u16(data,p);p+=2;if((n&32768)!=0){n=((n&32767)<<16)|u16(data,p);p+=2;}if(n>1048576||p+2L*n>=start+size)throw new IOException("Texto APK no válido.");bounds(data,p,2*n);out[i]=new String(data,p,2*n,StandardCharsets.UTF_16LE);}}return out;}
  static String str(String[] pool,long index)throws IOException{if(index==0xffffffffL)return "";if(pool==null||index<0||index>=pool.length)throw new IOException("Referencia APK no válida.");return pool[(int)index];}
  static Identity manifest(byte[] xml)throws Exception{
-  if(u16(xml,0)!=3||u16(xml,2)!=8||num(xml,4)!=xml.length)throw new IOException("Manifiesto Android no válido.");String[] strings=null;String pkg="",version="";long low=-1,high=0;int sdk=1;
+  if(u16(xml,0)!=3||u16(xml,2)!=8||num(xml,4)!=xml.length)throw new IOException("Manifiesto Android no válido.");String[] strings=null;String pkg="",version="";long low=-1,high=0;int sdk=1;List<String> permissions=new ArrayList<>();
   for(int pos=8;pos<xml.length;){bounds(xml,pos,8);int type=u16(xml,pos),header=u16(xml,pos+2),size=num(xml,pos+4);if(header<8||size<header)throw new IOException("Bloque XML no válido.");bounds(xml,pos,size);
    if(type==1)strings=pool(xml,pos,header,size);
    if(type==0x0102){if(header!=16||size<36)throw new IOException("Elemento XML no válido.");String node=str(strings,u32(xml,pos+20));int start=u16(xml,pos+24),width=u16(xml,pos+26),count=u16(xml,pos+28);if(width<20||count>4096||start<20||16L+start+(long)width*count>size)throw new IOException("Atributos APK no válidos.");
@@ -32,10 +32,11 @@ final class RemoteApk {
      if(node.equals("manifest")&&name.equals("package")&&ns.isEmpty())pkg=text;
      if(node.equals("manifest")&&android&&name.equals("versionName"))version=text;
      if(android&&(kind==16||kind==17||kind==3)){long number;if(kind==3){try{number=Long.parseLong(text);}catch(Exception e){continue;}}else number=value;if(node.equals("manifest")&&name.equals("versionCode"))low=number;if(node.equals("manifest")&&name.equals("versionCodeMajor"))high=number;if(node.equals("uses-sdk")&&name.equals("minSdkVersion")&&number<=Integer.MAX_VALUE)sdk=(int)number;}
+     if((node.equals("uses-permission")||node.equals("uses-permission-sdk-23"))&&android&&name.equals("name")&&!text.isEmpty()&&permissions.size()<200&&!permissions.contains(text))permissions.add(text);
     }
    }pos+=size;
   }
-  if(!pkg.matches("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+")||low<0||low>0xffffffffL||high>0x7fffffffL)throw new IOException("No se pudo identificar el paquete y su versión real.");return new Identity(pkg,version,(high<<32)|low,sdk);
+  if(!pkg.matches("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+")||low<0||low>0xffffffffL||high>0x7fffffffL)throw new IOException("No se pudo identificar el paquete y su versión real.");return new Identity(pkg,version,(high<<32)|low,sdk,permissions);
  }
  static boolean assetUrl(String repo,String raw){String prefix="https://github.com/"+repo+"/releases/download/";return raw!=null&&raw.regionMatches(true,0,prefix,0,prefix.length());}
  static boolean allowed(URL url){String h=url.getHost().toLowerCase(Locale.ROOT);return "https".equals(url.getProtocol())&&(url.getPort()==-1||url.getPort()==443)&&url.getUserInfo()==null&&(h.equals("github.com")||h.equals("release-assets.githubusercontent.com")||h.equals("objects.githubusercontent.com")||h.equals("github-releases.githubusercontent.com"));}
