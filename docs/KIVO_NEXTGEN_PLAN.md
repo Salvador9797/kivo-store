@@ -1,6 +1,6 @@
 # Kivo Store Next Generation — plan de evolución
 
-Estado: fase 0 completada; fase 1 planificada. Rama de trabajo: `feature/kivo-nextgen-v2`. La rama `main` no se modifica en esta etapa.
+Estado: fase 0 completada; fase 1 en integración y validación; fases 2–4 pendientes. Rama de trabajo: `feature/kivo-nextgen-v2`. La rama `main` no se modifica en esta etapa.
 
 ## Decisiones que se conservan
 
@@ -57,6 +57,15 @@ Estado: fase 0 completada; fase 1 planificada. Rama de trabajo: `feature/kivo-ne
 4. Validar instalación APK, split, XAPK y APKS en dispositivos Android 8+ representativos.
 5. Actualizar README, VALIDATION, changelog y metadatos de F-Droid.
 6. Preparar PR desde esta rama; no publicar ni desplegar automáticamente.
+
+### Avance de Fase 1 (11 dic 2026)
+
+- Añadido `CatalogIdentity` como modelo común de identidad, compatibilidad, agrupación por packageName y detección de conflictos de certificados.
+- F-Droid e IzzyOnDroid comparten ahora la validación sintáctica del packageName con el modelo canónico.
+- La capa de interfaz agrupa únicamente identificadores Android válidos; registros con packageName ausente o inválido permanecen separados por repositorio.
+- Cada ficha canónica conserva las alternativas de origen (repositorio, fuente, versión y versionCode); la selección sigue abriendo la ficha de origen elegida, sin transferir metadatos ni certificados entre fuentes.
+- Añadidas pruebas de regresión para nombres iguales con paquetes distintos, alternativas GitHub/F-Droid, paquetes inválidos y conflictos de firma.
+- CI de la primera versión del modelo y su test Java: aprobado. Los runs de los commits posteriores de integración están en curso; no se declara Fase 1 completa hasta verlos verdes.
 
 ## Criterios de aceptación
 
