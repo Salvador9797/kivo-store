@@ -25,13 +25,14 @@ jobs:
       - name: Comprobar versiones y programación del catálogo
         run: |
           mkdir -p /tmp/kivo-tests
-          javac -d /tmp/kivo-tests app/src/main/java/app/kivo/store/Versions.java app/src/main/java/app/kivo/store/UpdatePolicy.java app/src/main/java/app/kivo/store/CatalogSchedule.java tests/SelectedVersionTest.java tests/CatalogScheduleTest.java app/src/main/java/app/kivo/store/DownloadReason.java tests/DownloadReasonTest.java app/src/main/java/app/kivo/store/InstallQueue.java tests/InstallQueueTest.java app/src/main/java/app/kivo/store/AbiNames.java tests/AbiNamesTest.java app/src/main/java/app/kivo/store/DownloadLifecycle.java tests/DownloadLifecycleTest.java
+          javac -d /tmp/kivo-tests app/src/main/java/app/kivo/store/Versions.java app/src/main/java/app/kivo/store/UpdatePolicy.java app/src/main/java/app/kivo/store/CatalogSchedule.java tests/SelectedVersionTest.java tests/CatalogScheduleTest.java app/src/main/java/app/kivo/store/DownloadReason.java tests/DownloadReasonTest.java app/src/main/java/app/kivo/store/InstallQueue.java tests/InstallQueueTest.java app/src/main/java/app/kivo/store/AbiNames.java tests/AbiNamesTest.java app/src/main/java/app/kivo/store/DownloadLifecycle.java tests/DownloadLifecycleTest.java app/src/main/java/app/kivo/store/CatalogIdentity.java tests/CatalogIdentityTest.java
           java -cp /tmp/kivo-tests app.kivo.store.SelectedVersionTest
           java -cp /tmp/kivo-tests app.kivo.store.CatalogScheduleTest
           java -cp /tmp/kivo-tests app.kivo.store.DownloadReasonTest
           java -cp /tmp/kivo-tests app.kivo.store.InstallQueueTest
           java -cp /tmp/kivo-tests app.kivo.store.AbiNamesTest
           java -cp /tmp/kivo-tests app.kivo.store.DownloadLifecycleTest
+          java -cp /tmp/kivo-tests app.kivo.store.CatalogIdentityTest
   android:
     runs-on: ubuntu-latest
     steps:
